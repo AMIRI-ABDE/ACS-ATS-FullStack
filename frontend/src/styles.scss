@@ -1,0 +1,11 @@
+$primary:#4B3F9E;$success:#2DBE9C;$warning:#E8734A;$danger:#DC3545;$info:#6C63B5;$body-bg:#F5F5FA;$body-color:#4A4A68;$border-color:#E2E2EA;$font-family-sans-serif:'Inter',system-ui,sans-serif;$border-radius:.5rem;$card-border-width:0;
+@import "bootstrap/scss/bootstrap";
+@import "bootstrap-icons/font/bootstrap-icons.css";
+.sidebar{width:72px;min-height:calc(100vh - 60px);transition:width .2s ease;&.expanded{width:240px}}
+.sidebar .nav-link{color:$body-color;border-radius:$border-radius;margin:.125rem .5rem;padding:.625rem;&:hover,&.active{background:rgba($primary,.08);color:$primary}&.active{font-weight:600}}
+.app-header{height:60px;border-bottom:1px solid $border-color;background:$white}
+.kpi-card{transition:transform .15s,box-shadow .15s;&:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.08)!important}}
+.page-container{padding:1.5rem;max-width:1400px}
+.login-wrapper{min-height:100vh;background:linear-gradient(135deg,rgba($primary,.03),rgba($success,.03))}
+.drop-zone{border:2px dashed $border-color;border-radius:$border-radius-lg;transition:border-color .2s,background .2s;&.drag-over{border-color:$primary;background:rgba($primary,.04)}}
+.notif-dropdown { width: 380px; max-height: 420px; overflow-y: auto; right: 0; left: auto; }

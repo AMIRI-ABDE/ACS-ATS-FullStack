@@ -1,0 +1,11 @@
+@"
+target/
+*.class
+*.jar
+*.log
+.idea/
+*.iml
+node_modules/
+dist/
+.env
+"@ | Out-File -Encoding utf8 .gitignore

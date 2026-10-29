@@ -1,0 +1,7 @@
+@"
+
+# Frontend
+ats-frontend/node_modules/
+ats-frontend/dist/
+ats-frontend/.angular/
+"@ | Add-Content .gitignore

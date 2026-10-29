@@ -17,3 +17,6 @@
 **/uploads/
 .DS_Store
 Thumbs.db
+
+/backend/backend-code.xml
+/setup-history.ps1

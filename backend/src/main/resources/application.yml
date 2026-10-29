@@ -1,0 +1,60 @@
+spring:
+  profiles:
+    active: dev
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: public
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+server:
+  port: 8080
+
+# Custom properties
+ats:
+  jwt:
+    secret: "${ATS_JWT_SECRET:default-dev-secret-change-in-prod-must-be-at-least-256-bits-long!!}"
+    expiration-ms: 86400000  # 24h
+  upload:
+    cv-directory: "${ATS_CV_UPLOAD_DIR:./uploads/cv}"
+  # Service de parsing interne (EF-3.3, EF-3.4) — remplace l'appel à un service IA
+  # externe pour la V1 (contrainte de calendrier). Simule une latence de traitement
+  # variable ; au-delà de timeout-ms, le CV est mis en file d'attente et retraité
+  # automatiquement par le planificateur, jusqu'à max-retries tentatives.
+  cv-parsing:
+    # Simulation de latence variable — DÉSACTIVÉE par défaut.
+    # Activer (true) uniquement pour démontrer la mise en file d'attente et le
+    # retraitement automatique (EF-3.4, US-11). Avec les seuils ci-dessous, la
+    # simulation fait échouer environ un traitement sur trois, de façon
+    # aléatoire : à proscrire hors démonstration ciblée.
+    simulate-latency: false
+    min-delay-ms: 800
+    max-delay-ms: 4000
+    timeout-ms: 2500
+    max-retries: 3
+    retry-scan-interval-ms: 5000
+
+  # Connecteur email entrant (EF-3.1, canal EMAIL). Désactivé par défaut.
+  # Pour activer : fournir host / username / password et passer enabled à true.
+  # Voir docs/EMAIL_CONNECTOR.md pour la création de la boîte Gmail.
+  mail:
+    enabled: ${ATS_MAIL_ENABLED:false}
+    host: ${ATS_MAIL_HOST:imap.gmail.com}
+    port: ${ATS_MAIL_PORT:993}
+    username: ${ATS_MAIL_USERNAME:}
+    password: ${ATS_MAIL_PASSWORD:}
+    folder: ${ATS_MAIL_FOLDER:INBOX}
+    poll-ms: ${ATS_MAIL_POLL_MS:60000}
+    default-department: ${ATS_MAIL_DEFAULT_DEPARTMENT:NON_AFFECTE}

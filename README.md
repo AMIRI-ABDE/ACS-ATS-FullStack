@@ -56,6 +56,46 @@ This repository contains a **modular Spring Boot monolith** and an **Angular sin
 
 </details>
 
+## ⏱ One application, step by step
+
+How the manual HR process compares with the same work on the platform, for one application:
+
+| Step | Before (manual) | With ACS ATS (HR time) |
+|:---|:---|:---|
+| **1. Find the email and the CV** | 1 min 30 s | 0 (automatic) |
+| **2. Read the CV** | 4 min | 0 (automatic extraction) |
+| **3. Copy the data into a spreadsheet** | 2 min | 0 (automatic) |
+| **4. Compare with the job and rank** | 2 min | about 1 min (review of the best-ranked profile) |
+| **5. Record the decision** | 30 s | about 12 s |
+| **6. Prepare and send the email** | 1 min | about 18 s |
+| **Total** | **about 11 min** | **about 1 min 30 s** |
+
+> **How this was measured:** the "before" times are an estimate made with the HR team, through a meeting and a questionnaire. The platform times were measured during user acceptance testing. This compares an estimate with a measurement; timing both processes on the same applications would be more reliable.
+
+<details>
+<summary><strong>What happens at each step</strong></summary>
+
+1. **Intake:** the optional IMAP connector reads the mailbox. The address tag gives the department (`+cloud` → `CLOUD`), and a three-level classifier (message structure, file name, content) identifies the CVs. When in doubt, the attachment is kept as a CV.
+2. **Reading:** the text is extracted from the PDF or DOCX file.
+3. **Candidate profile:** specialty, skills, and years of experience are detected and saved, then HR is notified.
+4. **Matching:** the job page ranks its applications by textual similarity. The candidate page compares specialty, seniority, and experience with the job requirements. No candidate is rejected automatically.
+5. **Decision:** HR shortlists, retains, or rejects the candidate. The author and date are saved, and a reason is required for a rejection.
+6. **Email:** the message is generated from the decision. HR reviews it, then copies it or opens it in their mail client to send it.
+
+</details>
+
+<details>
+<summary><strong>What went wrong along the way</strong></summary>
+
+| Problem | Cause | Fix |
+|:---|:---|:---|
+| Some CVs stayed stuck in `RECEIVED` | Processing started before the database transaction was committed | Processing now starts after the commit (`AFTER_COMMIT` event listener) |
+| Some CVs failed at random | The latency simulation drew a delay of 800 to 4000 ms against a 2500 ms limit, so about 47% of attempts failed | The wait is capped at the limit, and the simulation is off by default |
+
+A CV that times out is retried automatically. After three failed attempts it is marked `ERROR`: the file is kept, but it is no longer retried.
+
+</details>
+
 ## 🏗 Architecture
 
 ```mermaid

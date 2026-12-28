@@ -56,9 +56,28 @@ This repository contains a **modular Spring Boot monolith** and an **Angular sin
 
 </details>
 
-## ⏱ One application, step by step
+## ⏱ Step-by-step walkthrough
 
-How the manual HR process compares with the same work on the platform, for one application:
+This section follows two real situations, a hiring request and a CV, and shows where the time is saved at each step.
+
+### 1. A hiring request
+
+| | Before (manual) | With ACS ATS |
+|:---|:---|:---|
+| **Describe the need** | HR notes the details from an email or a call: about 3 min | The department fills in the request form: about 3 min |
+| **Publish the job** | HR types everything again in the job post and the LinkedIn text: about 7 min | HR checks the request and publishes it: about 1 min |
+| **Total** | **about 10 min** | **about 4 min** |
+
+**Before.** A department emailed or called HR. HR wrote down the important points, then typed them again to create the job post and the LinkedIn announcement. The announcement was free text, written differently each time.
+
+**With the platform.**
+
+1. **The department fills in one structured form.** It is based on the standard form provided by HR: job title, contract type, specialty, seniority, minimum years of experience, technical and soft skills, number of positions, department, priority, and deadline.
+2. **HR is notified** in the application as soon as the request arrives.
+3. **HR checks the request and publishes it.** The public job page is created from the same data, so nothing is typed twice.
+4. **The same data is reused for matching.** The job title, technical skills, and specialty are used to rank the candidates later.
+
+### 2. The journey of a CV
 
 | Step | Before (manual) | With ACS ATS (HR time) |
 |:---|:---|:---|
@@ -70,31 +89,62 @@ How the manual HR process compares with the same work on the platform, for one a
 | **6. Prepare and send the email** | 1 min | about 18 s |
 | **Total** | **about 11 min** | **about 1 min 30 s** |
 
-> **How this was measured:** the "before" times are an estimate made with the HR team, through a meeting and a questionnaire. The platform times were measured during user acceptance testing. This compares an estimate with a measurement; timing both processes on the same applications would be more reliable.
+> **How this was measured:** the "before" times are an estimate made with the HR team, through a meeting and a questionnaire. The platform times for a CV were measured during user acceptance testing. This compares an estimate with a measurement; timing both processes on the same applications would be more reliable.
 
-<details>
-<summary><strong>What happens at each step</strong></summary>
+#### Step 1: the CV arrives
 
-1. **Intake:** the optional IMAP connector reads the mailbox. The address tag gives the department (`+cloud` → `CLOUD`), and a three-level classifier (message structure, file name, content) identifies the CVs. When in doubt, the attachment is kept as a CV.
-2. **Reading:** the text is extracted from the PDF or DOCX file.
-3. **Candidate profile:** specialty, skills, and years of experience are detected and saved, then HR is notified.
-4. **Matching:** the job page ranks its applications by textual similarity. The candidate page compares specialty, seniority, and experience with the job requirements. No candidate is rejected automatically.
-5. **Decision:** HR shortlists, retains, or rejects the candidate. The author and date are saved, and a reason is required for a rejection.
-6. **Email:** the message is generated from the decision. HR reviews it, then copies it or opens it in their mail client to send it.
+A CV can come from the public job portal, an upload by HR, or the optional email connector. The source is saved and shown on the CV page, so HR always knows how the candidate applied.
 
-</details>
+For emails, each department has its own sub-address: a message sent to the `+cloud` address goes to the `CLOUD` department. Each attachment then goes through three checks, from the simplest to the most detailed:
 
-<details>
-<summary><strong>What went wrong along the way</strong></summary>
-
-| Problem | Cause | Fix |
+| Check | What it looks at | Example |
 |:---|:---|:---|
-| Some CVs stayed stuck in `RECEIVED` | Processing started before the database transaction was committed | Processing now starts after the commit (`AFTER_COMMIT` event listener) |
-| Some CVs failed at random | The latency simulation drew a delay of 800 to 4000 ms against a 2500 ms limit, so about 47% of attempts failed | The wait is capped at the limit, and the simulation is off by default |
+| **1. Structure** | File type and size | A signature logo or a file under 10 KB is ignored |
+| **2. File name** | Words such as "cv" or "resume", compared with "letter", "motivation", or "diploma" | `diploma.pdf` is recognized as a certificate |
+| **3. Content** | CV headings (experience, education, skills) and date ranges, compared with letter phrases and first-person writing | A text full of dated periods scores as a CV |
+
+**An unclear document is never discarded.** It is kept as a CV so that HR can check it, because losing an application would be the worst mistake.
+
+#### Steps 2 and 3: the CV is read and saved
+
+The original file is stored and its record is saved in the database. A background worker then extracts the text from the PDF or DOCX file and detects the specialty, the skills, and the years of experience. The seniority level is calculated from the years of experience. Everything is saved on the candidate profile, and HR gets a notification when the CV is ready. Nobody has to copy anything.
+
+#### Step 4: candidates are compared with the job
+
+When HR opens a job, the platform ranks the CVs linked to it, from the best match to the weakest. The score comes from **TF-IDF and cosine similarity**: it measures how many important words the CV shares with the job, and rare words count more than common ones.
+
+The candidate page also puts the profile next to the job requirements: specialty, seniority, and years of experience, so a gap is easy to see. The ranking only helps HR decide. **It never rejects anyone.**
+
+#### Step 5: HR decides
+
+HR shortlists, retains, or rejects the candidate in one click. A rejection also needs a written reason.
+
+#### Step 6: the candidate gets an answer
+
+The email is generated from the decision (shortlisted, retained, or rejected), with the candidate's name and the job title already filled in. HR checks it, edits it if needed, then copies it or opens it in their mail client to send it.
+
+### 3. Personal data
+
+The workflow is designed around GDPR principles:
+
+- **No automatic rejection:** every decision is made by a person.
+- **Traceability:** the author, the date, and the reason are saved with the decision, and the source is saved with the CV.
+- **Justified rejections:** a reason is required to reject a candidate.
+- **Reversible decisions:** HR can change a decision later.
+
+### 4. What went wrong along the way
+
+**Some CVs stayed stuck in `RECEIVED`.** The worker sometimes started before the database had finished saving the CV, so it could not find it and stopped. The bug was intermittent, and more likely under load. Processing is now triggered by an event that is sent only after the save is committed (`AFTER_COMMIT`).
+
+**Some CVs failed at random.** An external AI service was planned for a later version, so its response time was simulated to test the automatic retry. The simulated delay was between 0.8 and 4 seconds, with a limit of 2.5 seconds, so about 47% of the attempts failed. Each failure also kept a worker busy for the full delay. The wait now stops at the limit, and the simulation is off by default.
 
 A CV that times out is retried automatically. After three failed attempts it is marked `ERROR`: the file is kept, but it is no longer retried.
 
-</details>
+### 5. Known limits
+
+- A CV received by email is linked to a **department**, not to a specific job. It can be found with the CV search, but it does not appear in a job's ranking.
+- TF-IDF compares words, not meaning: two different words for the same skill do not match.
+- A scanned PDF without text cannot be read automatically.
 
 ## 🏗 Architecture
 

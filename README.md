@@ -98,42 +98,10 @@ A CV that times out is retried automatically. After three failed attempts it is 
 
 ## 🏗 Architecture
 
-```mermaid
-flowchart TB
-    subgraph Users[People & entry points]
-        HR[HR team & hiring managers]
-        Candidate[Candidates]
-        Inbox[Optional IMAP inbox]
-    end
-
-    subgraph Frontend[Angular 19 · localhost:4200]
-        UI[Dashboard · Requests · CVs · Public jobs]
-    end
-
-    subgraph Backend[Spring Boot 3.3.5 · localhost:8080]
-        API[REST controllers /api]
-        Security[Spring Security + JWT]
-        Domain[Services · Domain logic · JPA]
-        Worker[Async CV processing + retry scheduler]
-        Mail[Incoming-mail connector]
-    end
-
-    subgraph Data[Persistence]
-        DB[(PostgreSQL + Flyway)]
-        Files[(Local CV file storage)]
-    end
-
-    HR --> UI
-    Candidate --> UI
-    UI -->|HTTP · Angular dev proxy| API
-    API --> Security --> Domain
-    Domain --> DB
-    Domain --> Files
-    Domain --> Worker
-    Worker -->|PDFBox / Apache POI| Files
-    Worker --> DB
-    Inbox -.-> Mail --> Domain
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
+  <img src="docs/architecture.png" alt="ACS ATS architecture: candidates apply through the Angular job portal or by email, where attachments go through a 3-step check. The Spring Boot application stores the CV, processes it in the background, notifies HR, and ranks it. HR then accepts or rejects the candidate. Data is kept in PostgreSQL and local file storage.">
+</picture>
 
 **Architecture choices**
 

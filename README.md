@@ -98,10 +98,7 @@ A CV that times out is retried automatically. After three failed attempts it is 
 
 ## 🏗 Architecture
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
-  <img src="docs/architecture.png" alt="ACS ATS architecture: candidates apply through the Angular job portal or by email, where attachments go through a 3-step check. The Spring Boot application stores the CV, processes it in the background, notifies HR, and ranks it. HR then accepts or rejects the candidate. Data is kept in PostgreSQL and local file storage.">
-</picture>
+<img src="docs/architecture.png" alt="ACS ATS architecture: candidates apply through the Angular job portal or by email, where attachments go through a 3-step check. The Spring Boot application stores the CV, processes it in the background, notifies HR, and ranks it. HR then accepts or rejects the candidate. Data is kept in PostgreSQL and local file storage.">
 
 **Architecture choices**
 
